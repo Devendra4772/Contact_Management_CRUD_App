@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Contact Management Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+        }
+        header {
+            background: linear-gradient(90deg,#0f172a,#2563eb);
+            color: white;
+            padding: 22px;
+            text-align: center;
+            font-size: 26px;
+            font-weight: bold;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px,1fr));
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 14px;
+            box-shadow: 0 8px 20px rgba(0,0,0,.12);
+        }
+        h3 {
+            margin-top: 0;
+            color: #1e40af;
+        }
+        input, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 15px;
+        }
+        input {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #1e40af;
+        }
+        .danger {
+            background: #dc2626;
+        }
+        .danger:hover {
+            background: #b91c1c;
+        }
+        #message {
+            margin-top: 20px;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 6px;
+        }
+        .success {
+            color: #065f46;
+            background: #d1fae5;
+        }
+        .error {
+            color: #7f1d1d;
+            background: #fee2e2;
+        }
+        table {
+            width: 100%;
+            margin-top: 25px;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,.1);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background: #e5e7eb;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>📞 Contact Management Portal</header>
+
+<div class="container">
+
+    <div class="grid">
+
+        <!-- ADD CONTACT -->
+        <div class="card">
+            <h3>Add Contact</h3>
+            <input id="addName" placeholder="Contact Name">
+            <input id="addPhone" placeholder="Phone Number">
+            <button onclick="addContact()">Add Contact</button>
+        </div>
+
+        <!-- UPDATE CONTACT -->
+        <div class="card">
+            <h3>Update Contact</h3>
+            <input id="updateId" placeholder="Contact ID">
+            <input id="updateName" placeholder="New Name">
+            <input id="updatePhone" placeholder="New Phone">
+            <button onclick="updateContact()">Update Contact</button>
+        </div>
+
+        <!-- DELETE CONTACT -->
+        <div class="card">
+            <h3>Delete Contact</h3>
+            <input id="deleteId" placeholder="Contact ID">
+            <button class="danger" onclick="deleteContact()">Delete Contact</button>
+        </div>
+
+    </div>
+
+    <button style="margin-top:25px" onclick="getAllContacts()">Refresh Contact List</button>
+
+    <div id="message"></div>
+
+    <table id="table" style="display:none">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Phone</th>
+        </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+</div>
+
+<script>
+    const BASE_URL = "http://localhost:8091/contacts"; // 🔁 change port if needed
+
+    window.onload = getAllContacts;
+
+    function showMessage(msg, type) {
+        const m = document.getElementById("message");
+        m.className = type === "error" ? "error" : "success";
+        m.innerText = msg;
+    }
+
+    async function addContact() {
+        const name = addName.value.trim();
+        const phone = addPhone.value.trim();
+
+        if (!name || !phone)
+            return showMessage("Name and Phone required", "error");
+
+        await fetch(BASE_URL, {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({ name, phone })
+        });
+
+        addName.value = "";
+        addPhone.value = "";
+
+        showMessage("Contact added successfully", "success");
+        getAllContacts();
+    }
+
+    async function updateContact() {
+        if (!updateId.value || !updateName.value || !updatePhone.value)
+            return showMessage("All update fields required", "error");
+
+        await fetch(`${BASE_URL}/${updateId.value}`, {
+            method: "PUT",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({
+                name: updateName.value,
+                phone: updatePhone.value
+            })
+        });
+
+        updateId.value = "";
+        updateName.value = "";
+        updatePhone.value = "";
+
+        showMessage("Contact updated successfully", "success");
+        getAllContacts();
+    }
+
+    async function deleteContact() {
+        if (!deleteId.value)
+            return showMessage("Contact ID required", "error");
+
+        await fetch(`${BASE_URL}/${deleteId.value}`, { method: "DELETE" });
+
+        deleteId.value = "";
+
+        showMessage("Contact deleted successfully", "success");
+        getAllContacts();
+    }
+
+    async function getAllContacts() {
+        const res = await fetch(BASE_URL);
+        const data = await res.json();
+
+        const body = document.querySelector("tbody");
+        body.innerHTML = "";
+
+        data.forEach(c => {
+            body.innerHTML += `
+                <tr>
+                    <td>${c.id}</td>
+                    <td>${c.name}</td>
+                    <td>${c.phone}</td>
+                </tr>`;
+        });
+
+        table.style.display = "table";
+    }
+</script>
+
+</body>
+</html>
